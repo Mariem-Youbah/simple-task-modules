@@ -7,8 +7,7 @@ import { Task } from './task/task';
 import { NewTask } from './new-task/new-task';
 
 @NgModule({
-  declarations: [Tasks, Task, NewTask],
-  imports: [CommonModule, FormsModule, SharedModule],
+  imports: [CommonModule, FormsModule, SharedModule, Tasks, Task, NewTask],
   exports: [Tasks],
 })
 export class TasksModule {}

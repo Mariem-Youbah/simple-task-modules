@@ -1,11 +1,12 @@
 import { Component, inject, input, output, signal } from '@angular/core';
 import { TasksService } from '../tasks.service';
+import { FormsModule } from '@angular/forms';
 
 @Component({
   selector: 'app-new-task',
-  standalone: false,
   templateUrl: './new-task.html',
   styleUrl: './new-task.css',
+  imports: [FormsModule],
 })
 export class NewTask {
   userId = input.required<string>();
@@ -31,7 +32,7 @@ export class NewTask {
         summary: this.enteredSummary(),
         date: this.enteredDate(),
       },
-      this.userId()
+      this.userId(),
     );
     this.close.emit();
   }

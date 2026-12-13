@@ -3,8 +3,7 @@ import { SharedModule } from '../shared/shared-module';
 import { User } from './user';
 
 @NgModule({
-  declarations: [User],
-  imports: [SharedModule],
+  imports: [SharedModule, User],
   exports: [User],
 })
 export class UsersModule {}

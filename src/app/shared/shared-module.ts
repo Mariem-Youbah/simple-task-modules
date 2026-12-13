@@ -3,8 +3,7 @@ import { Card } from './card/card';
 import { InitialsPipe } from './initials-pipe';
 
 @NgModule({
-  declarations: [InitialsPipe],
-  imports: [Card],
+  imports: [Card, InitialsPipe],
   exports: [Card, InitialsPipe],
 })
 export class SharedModule {}

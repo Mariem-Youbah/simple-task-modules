@@ -7,8 +7,8 @@ import { App } from './app';
 import { Header } from './header/header';
 
 @NgModule({
-  declarations: [App, Header],
-  imports: [BrowserModule, UsersModule, TasksModule],
+  declarations: [App],
+  imports: [BrowserModule, UsersModule, TasksModule, Header],
   providers: [provideBrowserGlobalErrorListeners()],
   bootstrap: [App],
 })

@@ -1,11 +1,13 @@
 import { Component, computed, input, output } from '@angular/core';
 import { UserData } from '../models';
+import { Card } from '../shared/card/card';
+import { InitialsPipe } from '../shared/initials-pipe';
 
 @Component({
   selector: 'app-user',
-  standalone: false,
   templateUrl: './user.html',
   styleUrl: './user.css',
+  imports: [Card, InitialsPipe],
 })
 export class User {
   user = input.required<UserData>();
