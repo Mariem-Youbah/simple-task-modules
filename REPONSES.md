@@ -187,7 +187,116 @@ Pour utiliser `zone.js`, il aurait fallu :
 **Situation où l'on choisit le standalone :**
 - **Démarrer un nouveau projet** (ou une nouvelle fonctionnalité isolée) avec une version récente d'Angular. Le standalone est l'approche recommandée et générée par défaut par la CLI : moins de code, des dépendances explicites dans chaque composant, un bundle légèrement plus petit et un lazy loading plus simple, directement par composant.
 
+---
 
-Bonus 1. User est déclaré et exporté par un nouveau UsersModule, qui importe SharedModule pour <app-card>. AppModule ne déclare plus que App et Header, et n'a plus besoin d'importer SharedModule : aucun de ses templates n'utilise plus <app-card> directement. Chaque module importe exactement ce dont ses propres templates ont besoin.
+## 8. Pour aller plus loin (bonus)
 
-Bonus 3. Pour passer en mode zone.js : npm install zone.js, ajout de "polyfills": ["zone.js"] dans angular.json (cible build), et provideZoneChangeDetection() dans les providers de AppModule. Le build produit alors un fichier supplémentaire polyfills-*.js d'environ … kB (votre valeur), et Zone est défini dans la console du navigateur. L'application fonctionne à l'identique, car les signals restent compatibles avec zone.js. On revient ensuite en zoneless, ce qui allège le bundle : en Angular 22, ce sont les signals qui pilotent la détection des changements, et zone.js n'est plus nécessaire.
+### Bonus 1 — Un `UsersModule`
+
+`User` est désormais déclaré et exporté par un nouveau module `UsersModule` (`src/app/user/users-module.ts`), qui importe `SharedModule` car le template `user.html` utilise `<app-card>`.
+
+```ts
+@NgModule({
+  declarations: [User],
+  imports: [SharedModule],
+  exports: [User],
+})
+export class UsersModule {}
+```
+
+`AppModule` ne déclare plus que `App` et `Header`, et importe `BrowserModule`, `UsersModule` et `TasksModule`.
+
+**Observation :** `AppModule` n'a **plus besoin d'importer `SharedModule`**. Au 5.5, il en avait besoin uniquement parce que `User` (alors déclaré dans `AppModule`) utilisait `<app-card>`. Maintenant que `User` appartient à `UsersModule`, qui importe lui-même `SharedModule`, aucun template de `AppModule` n'utilise plus `<app-card>`. Chaque module importe exactement ce dont **ses propres** templates ont besoin.
+
+### Bonus 2 — Un pipe partagé `initials`
+
+Le pipe a été généré avec `ng g p shared/initials --standalone=false --skip-tests`. La CLI a créé `shared/initials-pipe.ts` et l'a **automatiquement déclaré** dans le module le plus proche, `SharedModule` (ligne `UPDATE src/app/shared/shared-module.ts`).
+
+```ts
+@Pipe({ name: 'initials', standalone: false })
+export class InitialsPipe implements PipeTransform {
+  transform(value: string): string {
+    return value
+      .trim()
+      .split(/\s+/)
+      .map((word) => word.charAt(0).toUpperCase())
+      .join('');
+  }
+}
+```
+
+Il a fallu l'ajouter aux `exports` de `SharedModule` pour qu'il soit visible dans `user.html` (`{{ user().name | initials }}`) : `UsersModule` importe `SharedModule` et reçoit donc le pipe. Résultat : « Aïcha Ba » → **AB**, « Mohamed Sidi » → **MS**, « Fatimetou Ahmed » → **FA**, « Cheikh Ould Ali » → **COA**.
+
+Sans l'export, `ng build` échoue avec **NG8004 : No pipe found with name 'initials'** (code spécifique aux pipes, différent de NG8001 qui concerne les balises).
+
+`SharedModule` mélange ainsi les deux mondes :
+
+```ts
+@NgModule({
+  declarations: [InitialsPipe],   // non standalone : déclaré
+  imports: [Card],                // standalone : importé
+  exports: [Card, InitialsPipe],  // les deux sont ré-exportés
+})
+export class SharedModule {}
+```
+
+*Remarque : en remplaçant par erreur tout le contenu de `user.css` par le seul style du badge, les règles d'origine (taille des photos, `display: flex` du bouton) ont disparu et la mise en page a été cassée. Il a suffi de remettre les règles d'origine et d'ajouter `.initials` à la fin.*
+
+### Bonus 3 — Mode `zone.js`
+
+Pour passer en mode `zone.js` :
+
+1. `npm install zone.js` ;
+2. ajout de `"polyfills": ["zone.js"]` dans `angular.json` (cible `build`, bloc `options`) ;
+3. ajout de `provideZoneChangeDetection()` dans les `providers` de `AppModule`.
+
+**Observations :**
+- `ng build` produit un fichier supplémentaire **`polyfills-*.js`** d'environ **… kB** *(valeur relevée)* : c'est `zone.js`, chargé avant l'application ;
+- dans la console du navigateur, `Zone` renvoie une fonction (alors qu'en zoneless on obtient `ReferenceError: Zone is not defined`) ;
+- l'application fonctionne à l'identique : les signals restent compatibles avec `zone.js`.
+
+**Retour en zoneless :** `git checkout .` (restaure `angular.json`, `app-module.ts`, `package.json`, `package-lock.json`) puis `npm prune` (retire `zone.js` de `node_modules`). Le fichier `polyfills-*.js` disparaît du build.
+
+**Conclusion :** en Angular 22, ce sont les **signals** qui pilotent la détection des changements ; `zone.js` (qui intercepte tous les événements du navigateur pour relancer une vérification globale) n'est plus nécessaire, et s'en passer allège le bundle.
+
+### Bonus 4 — Retour au standalone (migration automatique)
+
+Sur une nouvelle branche Git `migration-standalone`, la commande `ng generate @angular/core:standalone` a été lancée en trois passes, avec un `ng build` et un commit après chacune.
+
+| Passe | Ce que fait l'outil | Résultat observé |
+|---|---|---|
+| **1** — *Convert all components, directives and pipes to standalone* | Supprime les `standalone: false`, ajoute un tableau `imports` dans chaque composant ; les modules importent désormais leurs composants au lieu de les déclarer | Build OK. `App` reste non standalone, car c'est le composant démarré par `AppModule` |
+| **2** — *Remove unnecessary NgModule classes* | Supprime `SharedModule`, `UsersModule` et `TasksModule` | **Build en échec** : la migration n'a pas reporté `User` et `Tasks` dans les `imports` de `AppModule` → `NG8001: 'app-user' is not a known element`, `NG8001: 'app-tasks'…`, et par effet de bord `TS2345: Argument of type 'Event' is not assignable to parameter of type 'string'` sur `(select)` (interprété comme l'événement DOM natif `select`). **Correction manuelle** : `imports: [BrowserModule, Header, User, Tasks]` |
+| **3** — *Bootstrap the application using standalone APIs* | Supprime `AppModule`, `main.ts` passe à `bootstrapApplication(App, { providers: [...] })` | Build OK, plus aucun fichier `*-module.ts` |
+
+**Comparaison avec le code du TP 01 :** le résultat est fonctionnellement identique, mais le code généré est moins propre :
+
+```ts
+// main.ts généré par la migration
+import { platformBrowser, BrowserModule, bootstrapApplication } from '@angular/platform-browser';
+import { provideBrowserGlobalErrorListeners, importProvidersFrom } from '@angular/core';
+import { App } from './app/app';
+
+bootstrapApplication(App, {
+  providers: [importProvidersFrom(BrowserModule), provideBrowserGlobalErrorListeners()],
+}).catch((err) => console.error(err));
+```
+
+- `platformBrowser` est importé mais plus utilisé (import mort) ;
+- `importProvidersFrom(BrowserModule)` est inutile : `bootstrapApplication` met déjà en place l'infrastructure du navigateur ;
+- les providers sont écrits directement dans `main.ts`, sans recréer de fichier `app.config.ts`.
+
+Un nettoyage manuel a permis de retrouver la structure du TP 01 (`app.config.ts` + `bootstrapApplication(App, appConfig)`).
+
+**Tailles de bundle (`main-*.js`) :**
+
+| Version | Raw size | Estimated transfer size |
+|---|---|---|
+| TP 01 (standalone écrit à la main) | 195,87 kB | 55,16 kB |
+| TP 02 (NgModules, avant bonus) | 202,59 kB | 56,48 kB |
+| Après la migration automatique (passe 3) | 200,74 kB | 56,29 kB |
+| Après nettoyage manuel | … kB | … kB |
+
+*(Compléter la dernière ligne. Si la taille redescend vers ~196 kB, cela montre que `importProvidersFrom(BrowserModule)` embarquait plusieurs kilo-octets inutiles. La petite différence restante avec le TP 01 vient du pipe `initials` ajouté au bonus 2.)*
+
+**Conclusion :** la migration automatique fait l'essentiel du travail et son découpage en trois passes permet de vérifier et de commiter chaque étape. Mais, comme l'indique l'outil lui-même (« Please verify manually that your application builds and behaves as expected »), elle ne dispense pas d'une **vérification manuelle** : `ng build`, test de l'application et relecture du code généré après chaque passe.
