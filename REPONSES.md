@@ -186,3 +186,7 @@ Pour utiliser `zone.js`, il aurait fallu :
 
 **Situation où l'on choisit le standalone :**
 - **Démarrer un nouveau projet** (ou une nouvelle fonctionnalité isolée) avec une version récente d'Angular. Le standalone est l'approche recommandée et générée par défaut par la CLI : moins de code, des dépendances explicites dans chaque composant, un bundle légèrement plus petit et un lazy loading plus simple, directement par composant.
+
+
+Bonus 1. User est déclaré et exporté par un nouveau UsersModule, qui importe SharedModule pour <app-card>. AppModule ne déclare plus que App et Header, et n'a plus besoin d'importer SharedModule : aucun de ses templates n'utilise plus <app-card> directement. Chaque module importe exactement ce dont ses propres templates ont besoin.
+

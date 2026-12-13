@@ -1,8 +1,10 @@
 import { NgModule } from '@angular/core';
 import { Card } from './card/card';
+import { InitialsPipe } from './initials-pipe';
 
 @NgModule({
-  imports: [Card],   // un élément standalone s'IMPORTE
-  exports: [Card],   // et peut être ré-exporté
+  declarations: [InitialsPipe],
+  imports: [Card],
+  exports: [Card, InitialsPipe],
 })
 export class SharedModule {}
