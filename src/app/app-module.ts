@@ -1,15 +1,14 @@
 import { NgModule, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { BrowserModule } from '@angular/platform-browser';
 
-import { SharedModule } from './shared/shared-module';
+import { UsersModule } from './user/users-module';
 import { TasksModule } from './tasks/tasks-module';
 import { App } from './app';
 import { Header } from './header/header';
-import { User } from './user/user';
 
 @NgModule({
-  declarations: [App, Header, User],
-  imports: [BrowserModule, SharedModule, TasksModule],
+  declarations: [App, Header],
+  imports: [BrowserModule, UsersModule, TasksModule],
   providers: [provideBrowserGlobalErrorListeners()],
   bootstrap: [App],
 })
