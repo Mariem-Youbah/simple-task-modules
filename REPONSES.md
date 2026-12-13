@@ -190,3 +190,4 @@ Pour utiliser `zone.js`, il aurait fallu :
 
 Bonus 1. User est déclaré et exporté par un nouveau UsersModule, qui importe SharedModule pour <app-card>. AppModule ne déclare plus que App et Header, et n'a plus besoin d'importer SharedModule : aucun de ses templates n'utilise plus <app-card> directement. Chaque module importe exactement ce dont ses propres templates ont besoin.
 
+Bonus 3. Pour passer en mode zone.js : npm install zone.js, ajout de "polyfills": ["zone.js"] dans angular.json (cible build), et provideZoneChangeDetection() dans les providers de AppModule. Le build produit alors un fichier supplémentaire polyfills-*.js d'environ … kB (votre valeur), et Zone est défini dans la console du navigateur. L'application fonctionne à l'identique, car les signals restent compatibles avec zone.js. On revient ensuite en zoneless, ce qui allège le bundle : en Angular 22, ce sont les signals qui pilotent la détection des changements, et zone.js n'est plus nécessaire.
